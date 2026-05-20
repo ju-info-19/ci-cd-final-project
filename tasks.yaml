@@ -1,0 +1,83 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: cleanup
+spec:
+  steps:
+    - name: delete-old-resources
+      image: alpine:latest
+      script: |
+        echo "Cleaning up previous resources"
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: git-clone
+spec:
+  params:
+    - name: url
+      type: string
+    - name: revision
+      type: string
+      default: main
+  steps:
+    - name: clone
+      image: alpine/git:latest
+      script: |
+        git clone $(params.url) .
+        git checkout $(params.revision)
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: flake8
+spec:
+  steps:
+    - name: run-flake8
+      image: python:3.10-slim
+      script: |
+        pip install flake8
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: nose
+spec:
+  steps:
+    - name: run-nose
+      image: python:3.10-slim
+      script: |
+        pip install nose
+        nosetests --with-spec --spec-color
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: buildah
+spec:
+  params:
+    - name: IMAGE
+      type: string
+  steps:
+    - name: build
+      image: quay.io/buildah/stable
+      script: |
+        buildah bud -t $(params.IMAGE) .
+        buildah push $(params.IMAGE)
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: deploy
+spec:
+  params:
+    - name: manifest
+      type: string
+      default: k8s/deployment.yaml
+  steps:
+    - name: deploy-to-openshift
+      image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
+      script: |
+        oc apply -f $(params.manifest)
+        oc rollout status deployment/emotion-detector

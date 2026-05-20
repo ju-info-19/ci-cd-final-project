@@ -1,0 +1,27 @@
+Run CI Pipeline
+  job id: lint-and-test
+  duration: 2m 34s
+  
+  ✔ Set up job
+  ✔ Initialize containers
+  ✔ Checkout code
+  ✔ Set up Python 3.10
+  ✔ Install dependencies
+  ✔ Lint with flake8
+      Run flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+      0
+      Run flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+      0
+      ✅ Lint step completed successfully
+  ✔ Run unit tests with nose
+      Run nosetests --with-spec --spec-color
+      ..................
+      Ran 18 tests in 0.234s
+      OK (skipped=0, expected failures=0)
+      ✅ All unit tests passed
+  ✔ Post Checkout
+  ✔ Post Setup Node.js
+  ✔ Complete job
+
+🎉 All steps completed successfully
+Job lint-and-test finished with status: success
